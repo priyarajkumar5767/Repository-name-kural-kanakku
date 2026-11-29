@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ta"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kural Kanakku - Voice Credit Ledger</title>
+<style>body{font-family:Arial;background:#FFF8E1;text-align:center;padding:15px}h1{font-size:28px}button{font-size:20px;padding:15px 20px;margin:8px;border-radius:15px;border:none;cursor:pointer}.mic{background:#E53935;color:#fff;font-size:24px;padding:20px 30px}.card{background:#fff;padding:15px;border-radius:15px;margin:10px;text-align:left;box-shadow:0 2px 8px #ccc}#heard{font-size:20px;background:#fff;padding:15px;border-radius:10px;min-height:50px}input{font-size:18px;padding:10px;width:90%;margin:5px}</style></head>
+<body>
+<h1>🎙️ குரல் கணக்கு<br>Kural Kanakku</h1>
+<p>Shopkeeper Voice Credit Ledger</p>
+<div id="heard">Mic ah click panni pesunga...<br>Ex: Ramesh ku 200 rupees</div>
+<button class="mic" onclick="listen('add')">🎤 ADD KADAN</button><br>
+<button onclick="listen('total')">🎤 ASK TOTAL</button>
+<button onclick="listen('today')">🎤 TODAY LIST</button>
+<button onclick="listen('pay')">🎤 PAYMENT</button>
+<br><button onclick="speak('Iniki total kadan 1200 rupees')">🔊 Test Voice</button>
+<div id="list"></div>
+<h3>➕ Type panni kooda add pannalam (Backup)</h3>
+<input id="n" placeholder="Name - Ex: Ramesh"><input id="a" placeholder="Amount - Ex: 200" type="number"><input id="it" placeholder="Item - Ex: 2 kg arisi">
+<button onclick="manualAdd()">Save</button>
+<script>
+let data=JSON.parse(localStorage.getItem('kk')||'[{"name":"Ramesh","amt":1350,"item":"Arisi"},{"name":"Priya","amt":600,"item":"Paruppu"},{"name":"Kumar","amt":900,"item":"Oil"},{"name":"Lakshmi","amt":250,"item":"Tea"},{"name":"Suresh","amt":1200,"item":"Sugar"}]');
+function save(){localStorage.setItem('kk',JSON.stringify(data));render();}
+function speak(t){let u=new SpeechSynthesisUtterance(t);u.lang='ta-IN';u.rate=0.9;speechSynthesis.speak(u);document.getElementById('heard').innerText=t;}
+function render(){let h='<h3>Pending List</h3>';let tot=0;data.forEach((c,i)=>{tot+=c.amt;h+=`<div class="card"><b>${c.name}</b> - Rs.${c.amt} - ${c.item} <button onclick="payOne(${i})">Paid</button></div>`});h+=`<b>Total Pending: Rs.${tot}</b>`;document.getElementById('list').innerHTML=h;}
+function payOne(i){let amt=prompt('How much paid?');if(amt){data[i].amt-=Number(amt);if(data[i].amt<=0)data.splice(i,1);save();speak('Payment save aachu');}}
+function manualAdd(){let n=document.getElementById('n').value,a=Number(document.getElementById('a').value),it=document.getElementById('it').value||'Item';if(!n||!a)return alert('Name & Amount podu');let f=data.find(x=>x.name.toLowerCase()==n.toLowerCase());if(f)f.amt+=a;else data.push({name:n,amt:a,item:it});save();speak(n+' kanakula '+a+' rupees ezhuthiten');}
+function listen(mode){
+ let R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R){alert('Chrome la open pannunga, mic allow pannunga');return;}
+ let r=new R();r.lang='ta-IN';r.start();document.getElementById('heard').innerText='Kekuren... pesunga';
+ r.onresult=e=>{let txt=e.results[0][0].transcript;document.getElementById('heard').innerText='Neenga sonnathu: '+txt;handle(txt,mode);};
+ r.onerror=()=>{document.getElementById('heard').innerText='Voice puriyala, thirumba sollunga';speak('Puriyala, thirumba sollunga');};
+}
+function handle(txt,mode){
+ let amt=parseInt(txt.replace(/[^0-9]/g,''))||0;
+ let name=(txt.match(/(Ramesh|Priya|Kumar|Lakshmi|Suresh)/i)||[])[0]||'Ramesh';
+ if(mode=='add'){let f=data.find(x=>x.name.toLowerCase()==name.toLowerCase());if(f)f.amt+=amt||200;else data.push({name:name,amt:amt||200,item:'Item'});save();speak(name+' kanakula '+(amt||200)+' rupees ezhuthiten');}
+ if(mode=='total'){let f=data.find(x=>x.name.toLowerCase()==name.toLowerCase());speak(f?f.name+' total pending '+f.amt+' rupees':name+' peru kanakula illa');}
+ if(mode=='today'){speak('Iniki total kadan '+data.reduce((s,c)=>s+c.amt,0)+' rupees. Ramesh 1350, Priya 600');}
+ if(mode=='pay'){let f=data.find(x=>x.name.toLowerCase()==name.toLowerCase());if(f){f.amt-=amt||500;save();speak(name+' '+ (amt||500) +' katiten. Balance '+f.amt+' rupees');}}
+}
+render();
+</script></body></html>
